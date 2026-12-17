@@ -752,6 +752,9 @@
             <label class="checkbox-label"><input type="checkbox" name="job_type" value="清掃・クリーニング">清掃・クリーニング</label>
             <label class="checkbox-label"><input type="checkbox" name="job_type" value="その他">その他</label>
           </div>
+          <div class="job-type-other" style="display:none; margin-top:10px;">
+            <input type="text" class="form-input" name="job_type_other" placeholder="その他の業種を入力してください（例：防水工事、左官工事）" disabled>
+          </div>
         </div>
 
         <div class="form-group">
@@ -845,6 +848,9 @@
             <label class="checkbox-label"><input type="checkbox" name="job_type" value="重機関連">重機関連</label>
             <label class="checkbox-label"><input type="checkbox" name="job_type" value="清掃・クリーニング">清掃・クリーニング</label>
             <label class="checkbox-label"><input type="checkbox" name="job_type" value="その他">その他</label>
+          </div>
+          <div class="job-type-other" style="display:none; margin-top:10px;">
+            <input type="text" class="form-input" name="job_type_other" placeholder="その他の業種を入力してください（例：防水工事、左官工事）" disabled>
           </div>
         </div>
 
@@ -1020,6 +1026,13 @@
       errorEl.classList.add('show');
       return false;
     }
+    const jobOtherChecked = form.querySelector('input[name="job_type"][value="その他"]:checked');
+    if (jobOtherChecked && !(form.job_type_other?.value || '').trim()) {
+      errorEl.textContent = '「その他」の業種の内容を入力してください';
+      errorEl.classList.add('show');
+      form.job_type_other.focus();
+      return false;
+    }
     if (areaChecked.length === 0) {
       errorEl.textContent = '対応可能エリアを1つ以上選択してください';
       errorEl.classList.add('show');
@@ -1045,7 +1058,10 @@
     data.zip = form.zip.value;
     data.address = form.address.value;
     data.email = form.email.value;
-    data.job_type = Array.from(form.querySelectorAll('input[name="job_type"]:checked')).map(cb => cb.value).join(', ');
+    const jobOtherText = (form.job_type_other?.value || '').trim();
+    data.job_type = Array.from(form.querySelectorAll('input[name="job_type"]:checked'))
+      .map(cb => (cb.value === 'その他' && jobOtherText) ? 'その他（' + jobOtherText + '）' : cb.value)
+      .join(', ');
     data.area = Array.from(form.querySelectorAll('input[name="area"]:checked')).map(cb => cb.value).join(', ');
     data.website_url = form.website_url?.value || '';
     data.portfolio_url = form.portfolio_url?.value || '';
@@ -1071,6 +1087,18 @@
 
     return false;
   }
+
+  // 業種「その他」選択時に自由入力欄を表示
+  document.querySelectorAll('input[name="job_type"][value="その他"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const wrap = cb.closest('.form-group').querySelector('.job-type-other');
+      const input = wrap.querySelector('input');
+      wrap.style.display = cb.checked ? 'block' : 'none';
+      input.disabled = !cb.checked;
+      input.required = cb.checked;
+      if (cb.checked) input.focus();
+    });
+  });
 
   function completeStep2() {
     // Hide all forms, show success
