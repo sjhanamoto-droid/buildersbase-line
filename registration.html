@@ -974,7 +974,16 @@
   let selectedPlan = null;
   let selectedPaymentMethod = null;
 
+  // 送信中と完了後は、プランを変えられないようにする
+  // （送った内容と、STEP 3 の金額・支払いページが食い違うのを防ぐ）
+  let planLocked = false;
+  function lockPlan(locked) {
+    planLocked = locked;
+    document.querySelectorAll('.plan-card').forEach(c => { c.style.pointerEvents = locked ? 'none' : ''; });
+  }
+
   function selectPlan(plan) {
+    if (planLocked) return;
     selectedPlan = plan;
 
     document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
@@ -1042,6 +1051,7 @@
     errorEl.classList.remove('show');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>送信中...';
+    lockPlan(true);
 
     // Collect form data based on selected plan
     let data = {
@@ -1076,14 +1086,28 @@
     data.支払方法 = selectedPaymentMethod;
 
     // Send to Google Apps Script
+    // 表に記録できた返事（success）が来た時だけ完了にする。
+    // headers や no-cors を付けると返事を読めなくなるので、付けない（survey.html と同じ送り方）
     fetch(CONFIG.scriptUrl, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     })
-    .then(() => { completeStep2(); })
-    .catch(() => { completeStep2(); });
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(res => {
+      if (!res || res.status !== 'success') throw new Error((res && res.message) || 'error');
+    })
+    .then(completeStep2, err => {
+      console.error(err);
+      errorEl.textContent = '送信を確認できませんでした。入力内容は残っていますので、通信環境をご確認のうえ、もう一度「入力内容を送信する」を押してください。繰り返し表示される場合は、お手数ですがお電話（03-6384-7984）またはメール（info@builders-base.com）でご連絡ください。';
+      errorEl.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = '入力内容を送信する';
+      lockPlan(false);
+      errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 
     return false;
   }
