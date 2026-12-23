@@ -29,8 +29,6 @@
     --gray-light: #f3f4f6;
     --gray-border: #e5e7eb;
     --white: #ffffff;
-    --ai: #5b5bd6;
-    --ai-pale: #f1f1fd;
     --radius: 12px;
   }
 
@@ -131,41 +129,11 @@
   }
   .prefill-msg.show { display: block; }
 
-  /* AI assist */
-  .ai-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
-  .ai-btn {
-    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-    padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--ai);
-    background: var(--white); color: var(--ai); display: inline-flex; align-items: center; gap: 4px;
-  }
-  .ai-btn:hover { background: var(--ai-pale); }
-  .ai-btn:disabled { opacity: .5; cursor: default; }
-  .ai-btn .spark { font-size: 12px; }
-  .ai-panel {
-    display: none; margin-top: 10px; border: 1.5px solid var(--ai); border-radius: 10px;
-    background: var(--ai-pale); padding: 14px;
-  }
-  .ai-panel.show { display: block; }
-  .ai-panel .ai-head { font-size: 12px; font-weight: 700; color: var(--ai); margin-bottom: 6px; }
-  .ai-panel .ai-text { white-space: pre-wrap; font-size: 15px; background: var(--white); border-radius: 8px; padding: 12px; }
-  .ai-panel .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .ai-panel .ai-actions button {
-    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 7px 14px; border-radius: 6px;
-    border: 1.5px solid var(--ai); background: var(--white); color: var(--ai);
-  }
-  .ai-panel .ai-actions button.primary { background: var(--ai); color: var(--white); }
-  .ai-panel .ai-err { color: var(--red); font-size: 13px; }
   .spinner {
     display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor;
     border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-
-  .ai-guide {
-    background: var(--ai-pale); border-radius: 10px; padding: 14px 16px; font-size: 13px;
-    color: var(--dark); margin-bottom: 20px;
-  }
-  .ai-guide b { color: var(--ai); }
 
   .submit-btn {
     width: 100%; padding: 16px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer;
@@ -216,8 +184,8 @@
   <form id="survey" novalidate>
     <div class="intro">
       ホームページ制作のためのアンケートです。<br>
-      <strong>会社名を入力すると、入会時にご登録いただいた情報の候補が表示されます。</strong>選ぶと分かる項目が自動で入ります（内容はご確認・修正ください）。<br>
-      事業内容の欄では <strong>AIアシスト</strong> で文章づくりをお手伝いします。
+      <strong>会社名を入力すると、ご登録のある会社の候補が表示されます。</strong>選ぶと、都道府県・工事の種類・施工エリアのうち、ご登録のある項目が自動で入ります（内容はご確認・修正ください）。<br>
+      お名前やご連絡先は、お手数ですがご入力をお願いいたします。
     </div>
 
     <!-- ===== 基本情報 ===== -->
@@ -282,13 +250,6 @@
     <!-- ===== 事業内容 ===== -->
     <div class="card">
       <h2 class="section-title">事業内容に関して</h2>
-      <div class="ai-guide">
-        <b>✦ AIアシストの使い方</b><br>
-        ・<b>文章を整える</b>：メモ書き・箇条書きを入れて押すと、ホームページ向けの文章に整えます。<br>
-        ・<b>下書きを作る</b>：空欄でもOK。これまでの回答をもとに下書きを作ります。<br>
-        ・<b>書き方のヒント</b>：何を書けばいいか迷ったときに、考えるきっかけになる質問を出します。<br>
-        AIの提案は「この文章を使う」を押したときだけ反映されます。
-      </div>
       <div id="business-fields"></div>
     </div>
 
@@ -376,24 +337,16 @@
     var o = document.createElement('option'); o.value = p; o.textContent = p; prefSel.appendChild(o);
   });
 
-  var questionLabels = {};
   var html = '';
   SECTIONS.forEach(function (sec) {
     html += '<h3 class="sub-title"><span class="num">' + sec.num + '</span>' + esc(sec.title) + '</h3>';
     sec.items.forEach(function (q) {
-      questionLabels[q.id] = q.label;
       html +=
         '<div class="field" data-q="' + q.id + '">' +
           '<label class="label" for="' + q.id + '">' + esc(q.label) +
             (q.req ? '<span class="badge req">必須</span>' : '<span class="badge opt">任意</span>') + '</label>' +
           (q.note ? '<p class="note">' + esc(q.note) + '</p>' : '') +
           '<textarea class="input" id="' + q.id + '" name="' + q.id + '" placeholder="' + esc(q.ph) + '"' + (q.req ? ' required' : '') + '></textarea>' +
-          '<div class="ai-bar">' +
-            '<button type="button" class="ai-btn" data-mode="polish"><span class="spark">✦</span>文章を整える</button>' +
-            '<button type="button" class="ai-btn" data-mode="draft"><span class="spark">✦</span>下書きを作る</button>' +
-            '<button type="button" class="ai-btn" data-mode="hint"><span class="spark">✦</span>書き方のヒント</button>' +
-          '</div>' +
-          '<div class="ai-panel" aria-live="polite"></div>' +
         '</div>';
     });
   });
@@ -440,6 +393,7 @@
   var searchTimer = null;
   var searchSeq = 0;
   var lastQuery = '';
+  var candidates = [];
 
   companyInput.addEventListener('input', function () {
     clearTimeout(searchTimer);
@@ -475,30 +429,28 @@
       if (seq !== searchSeq) return;
       var list = (res && res.results) || [];
       if (!list.length) { hideSuggest(); return; }
+      candidates = list;
       suggest.innerHTML = '<div class="suggest-head">登録済みの情報が見つかりました。選ぶと自動入力されます</div>' +
-        list.map(function (c) {
-          return '<button type="button" data-id="' + esc(c.id) + '"><div class="s-name">' + esc(c.company) + '</div>' +
-            '<div class="s-meta">' + esc(c.hint || '') + '</div></button>';
+        list.map(function (c, i) {
+          return '<button type="button" data-i="' + i + '"><div class="s-name">' + esc(c.company) + '</div>' +
+            '<div class="s-meta">' + esc(c.pref || '') + '</div></button>';
         }).join('');
       suggest.classList.add('show');
     }).catch(function () { hideSuggest(); });
   }
 
   suggest.addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-id]');
-    if (!b) return;
+    var b = e.target.closest('button[data-i]');
+    var c = b && candidates[Number(b.getAttribute('data-i'))];
+    if (!c) return;
     hideSuggest();
+    var n = applyCompany(c);
     var msg = $('prefill-msg');
-    msg.textContent = '登録情報を読み込んでいます…';
+    msg.textContent = n
+      ? '✓ 登録情報から ' + n + ' 項目を入力しました。内容をご確認ください（色付きの欄）。'
+      : '✓ 会社名を入力しました。ほかの項目のご入力をお願いします。';
     msg.classList.add('show');
-    callApi({ type: 'company_detail', id: b.getAttribute('data-id') }).then(function (res) {
-      if (!res || res.status !== 'success') throw new Error('not found');
-      var n = applyCompany(res.company);
-      msg.textContent = '✓ 登録情報から ' + n + ' 項目を入力しました。内容をご確認ください（色付きの欄）。';
-      saveDraft();
-    }).catch(function () {
-      msg.textContent = '登録情報を読み込めませんでした。お手数ですが手入力をお願いします。';
-    });
+    saveDraft();
   });
 
   function setIfEmpty(el, val, filled) {
@@ -510,39 +462,11 @@
   function applyCompany(c) {
     var filled = [];
     if (c.company) { companyInput.value = c.company; }
-    // 担当者名を「姓 名」で分割
-    var name = (c.contact_name || '').trim().split(/[\s　]+/);
-    if (name.length >= 2) { setIfEmpty($('rep_last'), name[0], filled); setIfEmpty($('rep_first'), name.slice(1).join(''), filled); }
-    else if (name[0]) { setIfEmpty($('rep_last'), name[0], filled); }
-
-    setIfEmpty($('zip'), c.zip, filled);
-    var addr = splitAddress(c.address || '');
-    if (addr.pref && !prefSel.value) { prefSel.value = addr.pref; filled.push(prefSel); }
-    setIfEmpty($('city'), addr.city, filled);
-    setIfEmpty($('street'), addr.street, filled);
-    setIfEmpty($('building'), addr.building, filled);
-    setIfEmpty($('email'), c.email, filled);
-    setIfEmpty(phone, c.phone, filled);
+    if (PREFS.indexOf(c.pref) >= 0 && !prefSel.value) { prefSel.value = c.pref; filled.push(prefSel); }
     setIfEmpty($('q_work_types'), c.job_type, filled);
     setIfEmpty($('q_area'), c.area, filled);
-    updateCounter();
     markFilled(filled);
     return filled.length;
-  }
-
-  // "東京都新宿区西新宿1-2-3 ○○ビル5F" → 都道府県 / 市区町村 / 番地以降
-  function splitAddress(a) {
-    a = a.replace(/\s+/g, ' ').trim().replace(/^〒?\s*\d{3}-?\d{4}\s*/, '');
-    var out = { pref: '', city: '', street: '', building: '' };
-    var m = a.match(/^(北海道|東京都|京都府|大阪府|.{2,3}県)/);
-    if (m && PREFS.indexOf(m[1]) >= 0) { out.pref = m[1]; a = a.slice(m[1].length).trim(); }
-    var d = a.search(/[0-9０-９一二三四五六七八九十]+(丁目|番|-|－|ー|‐)|[0-9０-９]/);
-    if (d > 0) { out.city = a.slice(0, d).trim(); out.street = a.slice(d).trim(); }
-    else { out.city = a; }
-    // 番地の後ろの空白以降は建物名として扱う
-    var sp = out.street.match(/^(\S+)\s+(.+)$/);
-    if (sp) { out.street = sp[1]; out.building = sp[2]; }
-    return out;
   }
 
   function markFilled(els) {
@@ -550,87 +474,6 @@
       el.classList.add('filled');
       el.addEventListener('input', function f() { el.classList.remove('filled'); el.removeEventListener('input', f); });
     });
-  }
-
-  // ---------- AI assist ----------
-  function collectContext() {
-    var ctx = {
-      会社名: companyInput.value.trim(),
-      所在地: [prefSel.value, $('city').value].join('').trim()
-    };
-    SECTIONS.forEach(function (s) {
-      s.items.forEach(function (q) {
-        var v = $(q.id).value.trim();
-        if (v) ctx[q.label] = v;
-      });
-    });
-    return ctx;
-  }
-
-  $('business-fields').addEventListener('click', function (e) {
-    var btn = e.target.closest('.ai-btn');
-    if (btn) { runAi(btn.closest('.field'), btn.getAttribute('data-mode')); return; }
-    var act = e.target.closest('[data-act]');
-    if (act) handlePanelAction(act.closest('.field'), act.getAttribute('data-act'));
-  });
-
-  function runAi(field, mode) {
-    var qid = field.getAttribute('data-q');
-    var ta = $(qid);
-    var panel = field.querySelector('.ai-panel');
-    var btns = field.querySelectorAll('.ai-btn');
-
-    if (mode === 'polish' && !ta.value.trim()) {
-      panel.innerHTML = '<div class="ai-err">まずはメモ書きや箇条書きで入力してから「文章を整える」を押してください。空欄の場合は「下書きを作る」が使えます。</div>';
-      panel.classList.add('show');
-      return;
-    }
-
-    var labels = { polish: '文章を整えています', draft: '下書きを作っています', hint: 'ヒントを考えています' };
-    panel.innerHTML = '<div class="ai-head"><span class="spinner"></span> ' + labels[mode] + '…</div>';
-    panel.classList.add('show');
-    Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
-
-    var ctx = collectContext();
-    delete ctx[questionLabels[qid]]; // 対象の設問自体は text で別途渡す
-
-    callApi({
-      type: 'ai_assist',
-      mode: mode,
-      question: questionLabels[qid],
-      text: ta.value.trim(),
-      context: ctx
-    }).then(function (res) {
-      if (!res || res.status !== 'success') throw new Error((res && res.message) || 'AIの応答を取得できませんでした');
-      field._aiResult = res.text;
-      field._aiMode = mode;
-      var heads = { polish: '✦ 整えた文章の提案', draft: '✦ 下書きの提案（【 】の部分はご自身の言葉に置き換えてください）', hint: '✦ 書き方のヒント' };
-      var actions = mode === 'hint'
-        ? '<button type="button" data-act="close">閉じる</button>'
-        : '<button type="button" class="primary" data-act="use">この文章を使う</button>' +
-          '<button type="button" data-act="append">今の文章の下に追加</button>' +
-          '<button type="button" data-act="retry">別の案を出す</button>' +
-          '<button type="button" data-act="close">閉じる</button>';
-      panel.innerHTML = '<div class="ai-head">' + heads[mode] + '</div>' +
-        '<div class="ai-text">' + esc(res.text) + '</div>' +
-        '<div class="ai-actions">' + actions + '</div>';
-    }).catch(function (err) {
-      panel.innerHTML = '<div class="ai-err">' + esc(err.message || 'エラーが発生しました') + '。時間をおいて再度お試しください。</div>' +
-        '<div class="ai-actions"><button type="button" data-act="close">閉じる</button></div>';
-    }).then(function () {
-      Array.prototype.forEach.call(btns, function (b) { b.disabled = false; });
-    });
-  }
-
-  function handlePanelAction(field, act) {
-    var ta = $(field.getAttribute('data-q'));
-    var panel = field.querySelector('.ai-panel');
-    if (act === 'use') { ta.value = field._aiResult; }
-    if (act === 'append') { ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + field._aiResult; }
-    if (act === 'retry') { runAi(field, field._aiMode); return; }
-    if (act === 'use' || act === 'append') { ta.classList.remove('invalid'); saveDraft(); ta.focus(); }
-    panel.classList.remove('show');
-    panel.innerHTML = '';
   }
 
   // ---------- draft (per-device convenience) ----------
