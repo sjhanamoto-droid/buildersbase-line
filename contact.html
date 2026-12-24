@@ -154,6 +154,8 @@
     .form-submit .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: var(--white); border-radius: 50%; animation: spin 0.6s linear infinite; }
     .form-submit.loading .spinner { display: inline-block; }
     .form-submit.loading .btn-text { display: none; }
+    .form-error-msg { display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: var(--radius-sm); background: #FEF2F2; color: #B91C1C; font-size: 14px; line-height: 1.7; }
+    .form-error-msg.show { display: block; }
 
     @keyframes spin {
       to { transform: rotate(360deg); }
@@ -336,6 +338,8 @@
             <textarea id="message" name="message" class="form-textarea" placeholder="お問い合わせ内容をご記入ください" required></textarea>
           </div>
 
+          <div class="form-error-msg" id="formError" role="alert"></div>
+
           <button type="submit" class="btn btn-primary form-submit" id="submitBtn">
             <span class="btn-text">送信する</span>
             <span class="spinner"></span>
@@ -468,6 +472,17 @@
   // Form submission
   var form = document.getElementById('contactForm');
   var submitBtn = document.getElementById('submitBtn');
+  var formError = document.getElementById('formError');
+
+  function setSending(sending) {
+    submitBtn.classList.toggle('loading', sending);
+    submitBtn.disabled = sending;
+  }
+
+  // 完了ページからブラウザの「戻る」で戻った時、送信中の表示のまま残らないようにする
+  window.addEventListener('pageshow', function(e) {
+    if (e.persisted) setSending(false);
+  });
 
   form.addEventListener('submit', function(e) {
     e.preventDefault();
@@ -490,11 +505,13 @@
     }
 
     // Show loading state
-    submitBtn.classList.add('loading');
-    submitBtn.disabled = true;
+    formError.classList.remove('show');
+    setSending(true);
 
-    // Prepare form data
+    // Prepare form data（type は受け取り側がお問い合わせと見分ける印）
     var formData = {
+      type: 'contact',
+      timestamp: new Date().toLocaleString('ja-JP'),
       name: name,
       company: document.getElementById('company').value.trim(),
       email: email,
@@ -503,28 +520,30 @@
       message: message
     };
 
-    // POST to Google Apps Script endpoint (placeholder URL)
-    var ENDPOINT_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+    // 入会フォーム（registration.html）と同じ受け取り側（Google Apps Script）
+    var ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzql7QoJona_2CO5UQrSRUa-J03uZnUR32BJsZv2WFfKCuM-wWKzdBRJQ23DbEtAl1-/exec';
 
+    // 受け取り側が「記録できた」と返した時だけ、完了ページへ進む
     fetch(ENDPOINT_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: {
-        'Content-Type': 'application/json'
-      },
       body: JSON.stringify(formData)
     })
-    .then(function() {
-      // no-cors mode always resolves, so treat as success
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function(res) {
+      if (!res || res.status !== 'success') throw new Error((res && res.message) || 'error');
       form.reset();
-      // 送信完了後はサンクスページへ（ボタンは loading のままにして二重送信を防ぐ）
+      // ボタンは送信中のままにして二重送信を防ぐ
       window.location.href = '/thanks';
     })
     .catch(function(error) {
       console.error('Submit error:', error);
-      showToast('送信に失敗しました。お手数ですがお電話にてお問い合わせください。', 'error');
-      submitBtn.classList.remove('loading');
-      submitBtn.disabled = false;
+      formError.textContent = '送信を確認できませんでした。入力内容は残っていますので、通信環境をご確認のうえ、もう一度「送信する」を押してください。繰り返し表示される場合は、お手数ですがお電話（03-6384-7984）またはメール（info@builders-base.com）でご連絡ください。';
+      formError.classList.add('show');
+      setSending(false);
+      formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   });
 </script>
